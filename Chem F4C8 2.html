@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemistry Form 4 Quiz</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for aesthetic appeal and responsiveness */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); /* Blue gradient background */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 1.5rem; /* Large rounded corners */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            max-width: 600px;
+            width: 100%;
+        }
+        .option-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px #9ca3af; /* Shadow for 3D effect */
+            border-bottom: 4px solid #9ca3af;
+        }
+        .option-button:hover:not(.disabled):not(.correct):not(.incorrect) {
+            background-color: #f3f4f6;
+            transform: translateY(-2px);
+            box-shadow: 0 6px #9ca3af;
+        }
+        .option-button:active:not(.disabled):not(.correct):not(.incorrect) {
+            transform: translateY(2px);
+            box-shadow: 0 2px #9ca3af;
+        }
+        .correct {
+            background-color: #10b981 !important; /* Green */
+            color: white !important;
+            box-shadow: 0 4px #059669 !important;
+            border-bottom: 4px solid #059669 !important;
+        }
+        .incorrect {
+            background-color: #ef4444 !important; /* Red */
+            color: white !important;
+            box-shadow: 0 4px #dc2626 !important;
+            border-bottom: 4px solid #dc2626 !important;
+        }
+        .disabled {
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-app" class="quiz-container">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Chapter 8: Manufactured Substances Quiz (100 Questions)</h1>
+
+        <!-- Progress and Score Bar -->
+        <div class="flex justify-between items-center mb-6 text-sm font-semibold text-gray-600">
+            <span id="progress-text">Question 1/100</span>
+            <span id="score-text">Score: 0</span>
+        </div>
+
+        <!-- Question Section -->
+        <div id="question-area">
+            <p id="question-text" class="text-xl font-medium text-gray-800 mb-8 p-4 bg-indigo-50 rounded-xl border border-indigo-200">
+                Loading question...
+            </p>
+
+            <!-- Options Grid -->
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Buttons will be injected here -->
+            </div>
+        </div>
+
+        <!-- Feedback and Next Button -->
+        <div class="mt-8 pt-4 border-t border-gray-200 flex justify-end">
+            <button id="next-button"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl option-button disabled"
+                onclick="nextQuestion()">
+                Next Question
+            </button>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="text-center hidden">
+            <h2 class="text-3xl font-bold text-indigo-700 mb-4">Quiz Complete!</h2>
+            <p id="final-score" class="text-5xl font-extrabold text-gray-800 mb-6"></p>
+            <p id="result-message" class="text-lg text-gray-600 mb-8"></p>
+            <button id="restart-button"
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-xl option-button"
+                onclick="initializeQuiz()">
+                Restart Quiz
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Array of 100 questions covering Chapter 8 subtopics: Alloys, Glass, Ceramics, and Composite Materials.
+        const QUIZ_DATA = [
+            // --- 8.1 Alloys (Q1-40) ---
+            {
+                question: "An alloy is defined as a mixture of a metal with one or more other elements. What is the main purpose of alloying metals?",
+                options: ["To decrease the density of the metal", "To increase the ductility of the metal", "To enhance the strength and resistance to corrosion", "To lower the melting point drastically"],
+                answerIndex: 2
+            },
+            {
+                question: "Bronze is an alloy of Copper and which other main element?",
+                options: ["Zinc", "Aluminium", "Tin", "Nickel"],
+                answerIndex: 2
+            },
+            {
+                question: "Which of the following common household items is typically made from Brass, an alloy of Copper and Zinc?",
+                options: ["Aeroplane body structures", "Electrical wires", "Taps and musical instruments", "Engine components"],
+                answerIndex: 2
+            },
+            {
+                question: "Why are atoms in an alloy generally arranged in an irregular, non-uniform manner compared to a pure metal?",
+                options: ["The arrangement allows for greater electrical conductivity", "The differing sizes of atoms disrupt the regular crystal lattice", "The atoms vibrate faster at room temperature", "The non-uniformity improves magnetic properties"],
+                answerIndex: 1
+            },
+            {
+                question: "Duralumin is an alloy mainly containing Aluminium. Its key advantage is a high strength-to-weight ratio, making it ideal for which application?",
+                options: ["Car battery terminals", "Jewellery making", "Aircraft structures", "Water pipes"],
+                answerIndex: 2
+            },
+            {
+                question: "Pewter, an alloy containing about 96% Tin, is commonly used for making decorative items and souvenir mugs. What property makes Tin suitable as the base metal for Pewter?",
+                options: ["High density", "Low melting point and shiny appearance", "Excellent resistance to heat", "Strong magnetic properties"],
+                answerIndex: 1
+            },
+            {
+                question: "The improved strength of an alloy compared to a pure metal is due to the difficulty of atoms sliding over one another. This difficulty is caused by the difference in **atomic**...",
+                options: ["size", "mass", "charge", "energy"],
+                answerIndex: 0
+            },
+            {
+                question: "What is the major component metal in **Stainless Steel**?",
+                options: ["Chromium", "Nickel", "Iron", "Carbon"],
+                answerIndex: 2
+            },
+            {
+                question: "**Brass** is primarily an alloy of Copper and...",
+                options: ["Tin", "Zinc", "Aluminium", "Lead"],
+                answerIndex: 1
+            },
+            {
+                question: "The process of adding a measured amount of other elements to a molten metal is called **A**_______. ",
+                options: ["Annealing", "Alloying", "Plating", "Soldering"],
+                answerIndex: 1
+            },
+            {
+                question: "Pure Iron is relatively soft and rusts easily. Alloying it with Carbon creates **Steel**, which has what enhanced property?",
+                options: ["Higher ductility", "Better electrical conductivity", "Increased hardness and tensile strength", "Lower density"],
+                answerIndex: 2
+            },
+            {
+                question: "Which alloy is predominantly composed of **Tin** and is traditionally used for decorative ware?",
+                options: ["Bronze", "Brass", "Pewter", "Duralumin"],
+                answerIndex: 2
+            },
+            {
+                question: "In Bronze, Tin atoms prevent the **regular arrangement** of copper atoms, making the alloy...",
+                options: ["more malleable", "softer", "harder", "more corrosive"],
+                answerIndex: 2
+            },
+            {
+                question: "**Duralumin** is lightweight and strong because its main component is...",
+                options: ["Tin", "Iron", "Aluminium", "Copper"],
+                answerIndex: 2
+            },
+            {
+                question: "The arrangement of different sized atoms in an alloy makes it difficult for the layers of atoms to **slide** over each other under an applied force. This is the principle of...",
+                options: ["Oxidation", "Reduction", "Corrosion", "Alloying"],
+                answerIndex: 3
+            },
+            {
+                question: "Which metal is responsible for the corrosion resistance in **Stainless Steel**?",
+                options: ["Nickel", "Chromium", "Molybdenum", "Manganese"],
+                answerIndex: 1
+            },
+            {
+                question: "What is the main disadvantage of pure metals that alloys help to overcome?",
+                options: ["High density", "Low boiling point", "Low resistance to corrosion", "High electrical resistance"],
+                answerIndex: 2
+            },
+            {
+                question: "An alloy is classified as a solid solution where the atoms of the solute are uniformly dispersed among the atoms of the **A**_______. ",
+                options: ["Catalyst", "Solvent", "Solute", "Matrix"],
+                answerIndex: 1
+            },
+            {
+                question: "What is the approximate percentage of Copper in **Bronze**?",
+                options: ["50%", "70%", "90%", "99%"],
+                answerIndex: 2
+            },
+            {
+                question: "Why does a pure metal have layers of atoms that can easily slide over each other?",
+                options: ["Uniform atomic size and orderly arrangement", "Strong metallic bonding", "Low melting point", "High density"],
+                answerIndex: 0
+            },
+            {
+                question: "The addition of Carbon to Iron to produce **Steel** primarily affects which property?",
+                options: ["Colour", "Ductility", "Thermal expansion", "Hardness"],
+                answerIndex: 3
+            },
+            {
+                question: "**Sterling Silver** is an alloy of silver and copper. It is used in jewellery because it is **harder** than pure silver, making it more...",
+                options: ["Tarnish-resistant", "Malleable", "Durable", "Conductive"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the term for the metallic bonds holding the atoms together in both pure metals and alloys?",
+                options: ["Covalent bonds", "Ionic bonds", "Metallic bonds", "Hydrogen bonds"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the primary function of the minor elements (like Manganese, Magnesium) in **Duralumin**?",
+                options: ["To increase electrical conductivity", "To increase density", "To increase hardness and strength", "To increase ductility"],
+                answerIndex: 2
+            },
+            {
+                question: "Which alloy is commonly used to make coins due to its resistance to wear and tear?",
+                options: ["Pure Gold", "Pure Silver", "Bronze", "Aluminum"],
+                answerIndex: 2
+            },
+            {
+                question: "The atoms in a pure metal are arranged in an orderly, compact manner known as a...",
+                options: ["Amorphous structure", "Crystal lattice", "Polymer chain", "Random network"],
+                answerIndex: 1
+            },
+            {
+                question: "Which element is primarily responsible for preventing the rusting of Stainless Steel?",
+                options: ["Carbon", "Chromium", "Nickel", "Manganese"],
+                answerIndex: 1
+            },
+            {
+                question: "In the context of alloys, what term describes the ability of a material to be drawn into a wire?",
+                options: ["Malleability", "Ductility", "Brittleness", "Tenacity"],
+                answerIndex: 1
+            },
+            {
+                question: "Why does **Pure Gold** (24-karat) need to be alloyed with metals like copper or silver for jewellery making?",
+                options: ["To improve its colour", "To increase its softness", "To make it harder and more durable", "To lower its price"],
+                answerIndex: 2
+            },
+            {
+                question: "The presence of foreign atoms in an alloy causes **distortion** in the metal's crystal structure, which increases its...",
+                options: ["Ductility", "Melting point", "Electrical conductivity", "Strength"],
+                answerIndex: 3
+            },
+            {
+                question: "An alloy used for making electric heating elements (like Ni-Cr) requires a high **A**_______ and resistance to oxidation.",
+                options: ["Ductility", "Melting point", "Compressive strength", "Density"],
+                answerIndex: 1
+            },
+            {
+                question: "Which of the following alloys is known for its magnetic properties and is used in transformers?",
+                options: ["Solder", "Alnico", "Pewter", "Brass"],
+                answerIndex: 1
+            },
+            {
+                question: "What is the main component of **Steel** other than Iron?",
+                options: ["Nickel", "Zinc", "Carbon", "Aluminium"],
+                answerIndex: 2
+            },
+            {
+                question: "The term for the corrosion of iron in the presence of water and oxygen is...",
+                options: ["Oxidation", "Rusting", "Decomposition", "Hydrolysis"],
+                answerIndex: 1
+            },
+            {
+                question: "Which alloy has the lowest melting point and is often used in soldering?",
+                options: ["Steel", "Solder (Tin-Lead)", "Bronze", "Duralumin"],
+                answerIndex: 1
+            },
+            {
+                question: "An alloy is a good example of a **Solid** solution, where the solute is dispersed throughout the solvent metal.",
+                options: ["Gas-in-liquid", "Liquid-in-solid", "Solid-in-solid", "Solid-in-liquid"],
+                answerIndex: 2
+            },
+            {
+                question: "Which alloy of Aluminium is used to make window frames due to its lightweight property?",
+                options: ["Steel", "Duralumin", "Bronze", "Brass"],
+                answerIndex: 1
+            },
+            {
+                question: "The enhanced property of **Brass** (Copper and Zinc) compared to pure Copper is its better...",
+                options: ["Corrosion resistance", "Malleability for shaping", "Electrical conductivity", "Thermal expansion"],
+                answerIndex: 0
+            },
+            {
+                question: "The technique used to manufacture most alloys where components are mixed in a liquid state is called...",
+                options: ["Electroplating", "Casting", "Annealing", "Vulcanisation"],
+                answerIndex: 1
+            },
+            {
+                question: "Alloying generally **A**_______ the electrical conductivity of the parent metal.",
+                options: ["increases", "decreases", "does not change", "eliminates"],
+                answerIndex: 1
+            },
+
+            // --- 8.2 Glass (Q41-60) ---
+            {
+                question: "The main component of glass, $SiO_2$, is also known as **A**_______. ",
+                options: ["Alumina", "Limestone", "Silica", "Boron oxide"],
+                answerIndex: 2
+            },
+            {
+                question: "**Soda-lime glass** is inexpensive and easily shaped but has a major drawback of being sensitive to...",
+                options: ["Light", "Heat", "Sound", "Magnetism"],
+                answerIndex: 1
+            },
+            {
+                question: "Which oxide is added to silica to reduce the thermal expansion and increase the heat resistance of **Borosilicate Glass** (like Pyrex)?",
+                options: ["Sodium oxide", "Calcium oxide", "Boron oxide", "Lead(II) oxide"],
+                answerIndex: 2
+            },
+            {
+                question: "The primary function of **Sodium Carbonate ($Na_2CO_3$)** in the production of soda-lime glass is to...",
+                options: ["Act as a flux to lower the melting point of silica", "Increase the hardness", "Provide the crystalline structure", "Increase the refractive index"],
+                answerIndex: 0
+            },
+            {
+                question: "**Fused Silica Glass** is made from pure silica and is used where extremely high operating temperatures are required because it has the highest...",
+                options: ["Ductility", "Density", "Chemical reactivity", "Melting point"],
+                answerIndex: 3
+            },
+            {
+                question: "What is the role of **Calcium Carbonate ($CaCO_3$)** in soda-lime glass production, apart from $\text{SiO}_{2}$ and $\text{Na}_{2}\text{CO}_{3}$?",
+                options: ["To increase the glass density", "To make the glass soft", "To prevent the glass from dissolving in water", "To improve its optical clarity"],
+                answerIndex: 2
+            },
+            {
+                question: "Glass is considered an **A**_______ solid because its particles are randomly arranged.",
+                options: ["Crystalline", "Amorphous", "Ionic", "Metallic"],
+                answerIndex: 1
+            },
+            {
+                question: "The addition of **Lead(II) Oxide ($PbO$)** is used to produce **Lead Crystal Glass**, which increases its density and ability to...",
+                options: ["Resist chemical attack", "Transmit UV light", "Refract light (lustre)", "Withstand rapid temperature changes"],
+                answerIndex: 2
+            },
+            {
+                question: "In terms of chemical properties, most glasses are highly **resistant** to attack by...",
+                options: ["Strong bases", "Hydrofluoric acid", "Water and most acids", "Strong metal oxides"],
+                answerIndex: 2
+            },
+            {
+                question: "Which type of glass is commonly used for window panes, bottles, and food containers?",
+                options: ["Borosilicate glass", "Lead crystal glass", "Fused silica glass", "Soda-lime glass"],
+                answerIndex: 3
+            },
+            {
+                question: "The internal structure of glass consists of **randomly** arranged silicon and oxygen atoms, which results in the absence of a fixed...",
+                options: ["Electrical charge", "Colour", "Refractive index", "Melting point"],
+                answerIndex: 3
+            },
+            {
+                question: "**Borosilicate glass** is widely used for cooking and laboratory ware because it has a **low coefficient of**...",
+                options: ["Friction", "Expansion", "Reflection", "Compression"],
+                answerIndex: 1
+            },
+            {
+                question: "Coloured glass is produced by adding specific **A**_______ oxides to the molten glass mixture.",
+                options: ["Alkaline", "Halogen", "Transition metal", "Noble gas"],
+                answerIndex: 2
+            },
+            {
+                question: "The raw material for glass, $\text{SiO}_{2}$, melts at a very high temperature of around **A**_______ $^\circ\text{C}$.",
+                options: ["500", "1000", "1700", "2500"],
+                answerIndex: 2
+            },
+            {
+                question: "Which gas is produced during the heating of $\text{CaCO}_{3}$ and $\text{Na}_{2}\text{CO}_{3}$ in the glass production process?",
+                options: ["Oxygen", "Carbon dioxide", "Hydrogen", "Nitrogen"],
+                answerIndex: 1
+            },
+            {
+                question: "What chemical is specifically used to etch or frost the surface of glass?",
+                options: ["Sulphuric acid", "Hydrochloric acid", "Hydrofluoric acid (HF)", "Nitric acid"],
+                answerIndex: 2
+            },
+            {
+                question: "Glass is generally an **electrical**...",
+                options: ["Conductor", "Semiconductor", "Insulator", "Superconductor"],
+                answerIndex: 2
+            },
+            {
+                question: "The process of slowly cooling molten glass to relieve internal stresses is called **A**_______.",
+                options: ["Annealing", "Sintering", "Tempering", "Fluxing"],
+                answerIndex: 0
+            },
+            {
+                question: "Which metal oxide gives glass a blue or bluish-green colour?",
+                options: ["Iron(II) oxide", "Chromium(III) oxide", "Cobalt(II) oxide", "Manganese(IV) oxide"],
+                answerIndex: 2
+            },
+            {
+                question: "Tempered glass is a type of safety glass that is mechanically and thermally stronger than ordinary glass due to controlled **A**_______.",
+                options: ["Heating", "Annealing", "Rapid cooling", "Alloying"],
+                answerIndex: 2
+            },
+
+            // --- 8.3 Ceramics (Q61-80) ---
+            {
+                question: "Ceramics are defined as inorganic, non-metallic solids that are heated at high temperatures. The main component of **Traditional Ceramics** is...",
+                options: ["Silicone", "Clay", "Aluminium oxide", "Iron oxide"],
+                answerIndex: 1
+            },
+            {
+                question: "Traditional ceramics are used for making floor tiles and crockery due to their excellent resistance to **A**_______. ",
+                options: ["Corrosion", "Heat conduction", "Electricity", "Malleability"],
+                answerIndex: 0
+            },
+            {
+                question: "**Advanced Ceramics** are synthesized from highly purified compounds like $\text{Al}_{2}\text{O}_{3}$ and $\text{SiC}$, resulting in superior **A**_______ properties.",
+                options: ["Optical", "Mechanical", "Biological", "Magnetic"],
+                answerIndex: 1
+            },
+            {
+                question: "A major disadvantage of most ceramic materials is their tendency to be **A**_______ when subjected to sudden impact.",
+                options: ["Ductile", "Malleable", "Brittle", "Elastic"],
+                answerIndex: 2
+            },
+            {
+                question: "Ceramics are excellent **insulators** of heat and electricity because they generally lack...",
+                options: ["Valence electrons", "Ions", "Free electrons", "Neutron particles"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the heating process called when raw ceramic materials are shaped and then subjected to extremely high temperatures in a kiln?",
+                options: ["Tempering", "Welding", "Vulcanisation", "Sintering/Firing"],
+                answerIndex: 3
+            },
+            {
+                question: "The high **compressive strength** of ceramics makes them ideal for use in which application?",
+                options: ["Electrical wires", "Pistons in engines", "Building foundations", "Jewellery"],
+                answerIndex: 2
+            },
+            {
+                question: "The raw material **Clay** primarily consists of $\text{A}$_______ and $\text{B}$_______ oxides.",
+                options: ["Iron and Lead", "Sodium and Potassium", "Aluminium and Silicon", "Carbon and Hydrogen"],
+                answerIndex: 2
+            },
+            {
+                question: "Which advanced ceramic is known for its extreme hardness and is used in the cutting edges of tools?",
+                options: ["Silicon dioxide", "Silicon Carbide ($\text{SiC}$)", "Zirconia ($\text{ZrO}_{2}$)", "Magnesium oxide"],
+                answerIndex: 1
+            },
+            {
+                question: "Ceramic hip replacements and dental crowns utilize ceramics due to their property of being **biocompatible**. This means they are...",
+                options: ["Easily replaceable", "Resistant to heat", "Not rejected by the human body", "Good electrical conductors"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the main difference in the composition between **Traditional** and **Advanced** ceramics?",
+                options: ["Traditional uses pure compounds, Advanced uses clay", "Traditional is clay-based, Advanced uses purified inorganic compounds", "Traditional is metallic, Advanced is non-metallic", "Traditional uses polymers, Advanced uses metals"],
+                answerIndex: 1
+            },
+            {
+                question: "Ceramics have a high **chemical inertia**, meaning they are highly resistant to...",
+                options: ["Impact", "Fire", "Chemical reactions/Corrosion", "Freezing"],
+                answerIndex: 2
+            },
+            {
+                question: "What type of bonding is primarily responsible for the high melting points and hardness in ceramic compounds?",
+                options: ["Metallic bonds", "Intermolecular forces", "Covalent and Ionic bonds", "Hydrogen bonds"],
+                answerIndex: 2
+            },
+            {
+                question: "A common use of $\text{Al}_{2}\text{O}_{3}$ (Alumina) advanced ceramic is as a structural component due to its high...",
+                options: ["Ductility", "Tensile strength", "Compressive strength", "Transparency"],
+                answerIndex: 2
+            },
+            {
+                question: "Which property is a major drawback for ceramics in applications requiring high resistance to fracture upon bending?",
+                options: ["High density", "High melting point", "Low tensile strength", "Good electrical conductivity"],
+                answerIndex: 2
+            },
+            {
+                question: "Why are advanced ceramics like Zirconia ($ZrO_2$) used in internal combustion engine parts?",
+                options: ["To increase engine weight", "To increase chemical reactivity", "To withstand high temperatures and wear", "To increase flexibility"],
+                answerIndex: 2
+            },
+            {
+                question: "Ceramics are used in the form of **superconductors** because they can conduct electricity with zero resistance at very low temperatures. This is a property of...",
+                options: ["Traditional ceramics", "Advanced ceramics", "Soda-lime glass", "Duralumin"],
+                answerIndex: 1
+            },
+            {
+                question: "The process of forming a ceramic shape by mixing clay with water and working it is known as **A**_______.",
+                options: ["Glazing", "Extrusion", "Sintering", "Pottery"],
+                answerIndex: 3
+            },
+            {
+                question: "What term describes a ceramic coating applied to a fired ceramic body to make it impervious and glossy?",
+                options: ["Plating", "Glaze", "Enamel", "Resin"],
+                answerIndex: 1
+            },
+            {
+                question: "Compared to metals, ceramics are generally considered to be **A**_______ and have a **B**_______ melting point.",
+                options: ["more malleable, lower", "more brittle, lower", "more brittle, higher", "more ductile, higher"],
+                answerIndex: 2
+            },
+
+            // --- 8.4 Composite Materials (Q81-100) ---
+            {
+                question: "A **Composite Material** is defined as a combination of two or more materials, one of which is called the **Matrix** and the other the **A**_______. ",
+                options: ["Catalyst", "Filler", "Reinforcement", "Base"],
+                answerIndex: 2
+            },
+            {
+                question: "In **Reinforced Concrete**, what acts as the **reinforcing** material to increase the tensile strength?",
+                options: ["Gravel", "Sand", "Steel rods/mesh", "Water"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the main purpose of the **Matrix** component in a composite material?",
+                options: ["To provide strength", "To bear all the stress", "To bind the reinforcement together and transfer the load", "To reduce the density"],
+                answerIndex: 2
+            },
+            {
+                question: "**Fiberglass** (Fibre-reinforced plastic) is a composite where glass fibres act as the **reinforcement** and what type of material acts as the **matrix**?",
+                options: ["Metal", "Ceramic", "Polymer (plastic)", "Wood"],
+                answerIndex: 2
+            },
+            {
+                question: "The key advantage of a composite material is that it combines the superior properties of its components, resulting in a material that is often **lighter** and **stronger** than the individual parts. This is known as the **A**_______ effect.",
+                options: ["Synergistic", "Catalytic", "Amorphous", "Allotropic"],
+                answerIndex: 0
+            },
+            {
+                question: "**Pre-stressed concrete** is a composite where the steel tendons are intentionally stretched **before** the concrete sets. This makes the concrete highly resistant to **A**_______ in its final application.",
+                options: ["Compression", "Fire", "Tension", "Electricity"],
+                answerIndex: 2
+            },
+            {
+                question: "Which composite material is essential for high-speed data transmission?",
+                options: ["Reinforced Concrete", "Fiberglass", "Optical Fibre", "Carbon Fibre Reinforced Plastic"],
+                answerIndex: 2
+            },
+            {
+                question: "**Carbon Fibre Reinforced Plastic (CFRP)** uses carbon fibres as the reinforcement. A major application for CFRP is in...",
+                options: ["Window glass", "Car brake pads", "Racing car bodies and aerospace", "Water pipes"],
+                answerIndex: 2
+            },
+            {
+                question: "The **Reinforcement** phase is usually embedded in the matrix to provide which main characteristic?",
+                options: ["Ductility", "Density", "Mechanical strength and rigidity", "Malleability"],
+                answerIndex: 2
+            },
+            {
+                question: "Which component of a composite material is typically the continuous phase?",
+                options: ["Reinforcement", "Filler", "Matrix", "Catalyst"],
+                answerIndex: 2
+            },
+            {
+                question: "**Reinforced Concrete** is made more resistant to which specific type of stress by the inclusion of steel bars?",
+                options: ["Compression", "Tension", "Shear", "Torsion"],
+                answerIndex: 1
+            },
+            {
+                question: "What type of material is used as the **matrix** in a **Metal Matrix Composite (MMC)**?",
+                options: ["Polymer", "Metal", "Ceramic", "Wood"],
+                answerIndex: 1
+            },
+            {
+                question: "The main purpose of the glass fibres in **Fiberglass** is to provide the material with increased...",
+                options: ["Electrical insulation", "Chemical resistance", "Tensile strength", "Flexibility"],
+                answerIndex: 2
+            },
+            {
+                question: "When designing a composite material, the matrix must be chemically **A**_______ with the reinforcement material.",
+                options: ["Reactive", "Dissolvable", "Compatible", "Separable"],
+                answerIndex: 2
+            },
+            {
+                question: "Why is **Carbon Fibre Reinforced Plastic** (CFRP) favored over metals in certain high-performance applications?",
+                options: ["It is cheaper", "It is much lighter and stronger", "It is a better electrical conductor", "It is softer"],
+                answerIndex: 1
+            },
+            {
+                question: "The core of an **Optical Fibre** is made of high-purity glass or plastic. This core is surrounded by a...",
+                options: ["Metal casing", "Cladding layer", "Polymer shield", "Copper wire"],
+                answerIndex: 1
+            },
+            {
+                question: "The **matrix** material in **Pre-stressed Concrete** is typically a mixture of cement, sand, gravel, and water, which sets into...",
+                options: ["Steel", "Polymer", "Concrete", "Glass"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the main drawback of using composite materials like CFRP compared to traditional materials?",
+                options: ["Low strength", "High weight", "High cost of production", "Poor durability"],
+                answerIndex: 2
+            },
+            {
+                question: "A composite material that uses a **ceramic** substance as the matrix is called a...",
+                options: ["Polymer Matrix Composite", "Metal Matrix Composite", "Ceramic Matrix Composite", "Glass Matrix Composite"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the term for the process of embedding reinforcing material into a matrix?",
+                options: ["Impregnation", "Lamination", "Solidification", "Polymerisation"],
+                answerIndex: 0
+            },
+            // --- New 20 Questions for full 100 coverage ---
+            // Q81-100
+            {
+                question: "Which composite is commonly used for making lightweight but strong helmets and boat hulls?",
+                options: ["Reinforced Concrete", "Optical Fibre", "Fiberglass", "Steel"],
+                answerIndex: 2
+            },
+            {
+                question: "The addition of steel tendons in **Pre-stressed Concrete** effectively places the concrete under permanent...",
+                options: ["Tensile stress", "Compressive stress", "Shear stress", "Magnetic flux"],
+                answerIndex: 1
+            },
+            {
+                question: "What property does the **polymer matrix** provide to a composite like fiberglass?",
+                options: ["Hardness and rigidity", "Flexibility and chemical resistance", "High melting point", "Excellent electrical conductivity"],
+                answerIndex: 1
+            },
+            {
+                question: "Which material is used for the **reinforcement** in **Carbon Fibre Reinforced Plastic (CFRP)**?",
+                options: ["Glass fibers", "Steel fibers", "Carbon nanotubes", "Carbon fibers"],
+                answerIndex: 3
+            },
+            {
+                question: "In a composite, the reinforcing material must have a higher **A**_______ than the matrix to improve the material's overall strength.",
+                options: ["Density", "Electrical conductivity", "Hardness/Strength", "Mass"],
+                answerIndex: 2
+            },
+            {
+                question: "**Cladding** in **Optical Fibre** must have a refractive index that is **A**_______ than the core material to ensure Total Internal Reflection.",
+                options: ["Higher", "Lower", "Equal", "Neutral"],
+                answerIndex: 1
+            },
+            {
+                question: "Which type of fibre is used to create **Kevlar**, an extremely high-strength, low-weight composite material?",
+                options: ["Carbon", "Glass", "Aramid (Polymer)", "Steel"],
+                answerIndex: 2
+            },
+            {
+                question: "The purpose of the **Pre-stressing** technique in concrete is to eliminate or significantly reduce the material's susceptibility to...",
+                options: ["Rusting", "Cracking", "Melting", "Thermal expansion"],
+                answerIndex: 1
+            },
+            {
+                question: "A composite's strength is highly dependent on the effective **A**_______ between the matrix and the reinforcement.",
+                options: ["Chemical reaction", "Adhesion/Bonding", "Separation", "Dissolution"],
+                answerIndex: 1
+            },
+            {
+                question: "What is the main component of the **Matrix** in **Reinforced Concrete**?",
+                options: ["Steel", "Cement", "Glass", "Polymer"],
+                answerIndex: 1
+            },
+            {
+                question: "Which type of advanced ceramic is commonly used in spark plugs due to its excellent electrical insulation and thermal properties?",
+                options: ["Silicon Carbide", "Alumina ($\text{Al}_{2}\text{O}_{3}$)", "Zirconia", "Silica"],
+                answerIndex: 1
+            },
+            {
+                question: "Why does the addition of Boron Oxide to glass (Borosilicate glass) significantly improve its thermal resistance?",
+                options: ["It lowers the refractive index", "It increases the density", "It lowers the coefficient of thermal expansion", "It makes the glass softer"],
+                answerIndex: 2
+            },
+            {
+                question: "In **Brass** (Copper and Zinc), the atoms of Zinc disrupt the layers of Copper atoms, thus making it...",
+                options: ["less corrosive", "softer", "harder", "more malleable"],
+                answerIndex: 2
+            },
+            {
+                question: "The ability of a material to withstand a force that tends to pull it apart is known as **A**_______ strength.",
+                options: ["Compressive", "Shear", "Tensile", "Impact"],
+                answerIndex: 2
+            },
+            {
+                question: "What is the main advantage of using **Duralumin** over pure Aluminium in aircraft manufacturing?",
+                options: ["It is cheaper", "It is much denser", "It has higher strength and resistance to corrosion", "It is a better electrical conductor"],
+                answerIndex: 2
+            },
+            {
+                question: "Which oxide is responsible for giving glass an amber or brown colour, often used in medicine bottles?",
+                options: ["Cobalt oxide", "Manganese oxide", "Iron(III) oxide", "Copper oxide"],
+                answerIndex: 2
+            },
+            {
+                question: "The final structure of traditional ceramics after firing is composed of microscopic **A**_______ crystals bound together by a glassy phase.",
+                options: ["metal", "polymer", "silicate", "metallic"],
+                answerIndex: 2
+            },
+            {
+                question: "**Metal Matrix Composites (MMC)** are generally preferred over Polymer Matrix Composites (PMC) in applications requiring higher...",
+                options: ["Flexibility", "Ease of manufacture", "Service temperature and stiffness", "Lower density"],
+                answerIndex: 2
+            },
+            {
+                question: "Which term describes the optical phenomenon essential for the function of **Optical Fibre**?",
+                options: ["Refraction", "Dispersion", "Total Internal Reflection", "Polarization"],
+                answerIndex: 2
+            },
+            {
+                question: "The chemical formula for the major raw material in traditional ceramics (Clay) is a complex **hydrated aluminium silicate**, which becomes hard upon **A**_______.",
+                options: ["dissolving in water", "polymerization", "firing", "oxidation"],
+                answerIndex: 2
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        const TOTAL_QUESTIONS = QUIZ_DATA.length;
+
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressTextElement = document.getElementById('progress-text');
+        const scoreTextElement = document.getElementById('score-text');
+        const nextButton = document.getElementById('next-button');
+        const questionArea = document.getElementById('question-area');
+        const resultScreen = document.getElementById('result-screen');
+        const finalScoreElement = document.getElementById('final-score');
+        const resultMessageElement = document.getElementById('result-message');
+
+
+        // Helper function to render chemical formulae with subscripts
+        function renderChemicalFormula(text) {
+            // Replaces Xn with X<sub>n</sub> where n is a digit.
+            // It also ensures that text enclosed in $...$ (like $Al_2O_3$) is handled correctly.
+            const subscripted = text.replace(/(\w)_(\d+)/g, '$1<sub>$2</sub>');
+            // Remove any remaining math delimiters for a cleaner look in HTML, as the rendering logic is simple substitution
+            return subscripted.replace(/\$/g, '');
+        }
+
+        function initializeQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            answered = false;
+            
+            // Show quiz, hide results
+            questionArea.classList.remove('hidden');
+            nextButton.classList.remove('hidden');
+            resultScreen.classList.add('hidden');
+            
+            // Reset score display and next button state
+            scoreTextElement.textContent = `Score: 0`;
+            nextButton.classList.add('disabled');
+            nextButton.textContent = "Next Question";
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                showResults();
+                return;
+            }
+
+            const currentQ = QUIZ_DATA[currentQuestionIndex];
+            
+            // Update progress text
+            progressTextElement.textContent = `Question ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+            
+            // Set question text (using the formula renderer)
+            questionTextElement.innerHTML = renderChemicalFormula(currentQ.question);
+
+            optionsContainer.innerHTML = '';
+            answered = false;
+            nextButton.classList.add('disabled'); // Disable next button until an answer is selected
+
+            currentQ.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = renderChemicalFormula(option);
+                button.className = 'option-button bg-gray-100 text-gray-800 font-semibold p-4 rounded-xl text-left hover:bg-indigo-50 focus:outline-none';
+                button.onclick = () => handleAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(selectedIndex, selectedButton) {
+            if (answered) return; // Prevent double clicking
+
+            answered = true;
+            nextButton.classList.remove('disabled');
+            
+            const currentQ = QUIZ_DATA[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQ.answerIndex;
+            
+            // Disable all buttons
+            Array.from(optionsContainer.children).forEach(btn => btn.classList.add('disabled'));
+
+            if (isCorrect) {
+                score++;
+                selectedButton.classList.add('correct');
+                scoreTextElement.textContent = `Score: ${score}`;
+            } else {
+                selectedButton.classList.add('incorrect');
+                // Highlight the correct answer
+                optionsContainer.children[currentQ.answerIndex].classList.add('correct');
+            }
+            
+            if (currentQuestionIndex === TOTAL_QUESTIONS - 1) {
+                nextButton.textContent = "View Results";
+            }
+        }
+
+        function nextQuestion() {
+            if (!answered) return;
+
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            questionArea.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const percentage = (score / TOTAL_QUESTIONS) * 100;
+            finalScoreElement.textContent = `${score}/${TOTAL_QUESTIONS}`;
+
+            let message = '';
+            if (percentage === 100) {
+                message = "100% PERFECT SCORE! You have absolutely mastered Chapter 8. You are ready for the exam!";
+            } else if (percentage >= 90) {
+                message = "Outstanding! You clearly know your alloys, glass, ceramics, and composites very well. Just a quick review should seal the deal.";
+            } else if (percentage >= 80) {
+                message = "Excellent work! You have a great grasp of the chapter. Focus on the 10-20 concepts you missed to achieve perfection.";
+            } else if (percentage >= 60) {
+                message = "Good effort! You know the main ideas, but you need to drill down on specific definitions and properties of the materials. Keep practicing!";
+            } else {
+                message = "Keep practicing! You should review the entire chapter, focusing on the key compositions and the unique advantages of each material (e.g., why an alloy is better than a pure metal).";
+            }
+
+            resultMessageElement.textContent = message;
+        }
+
+        // Initialize the quiz when the script loads
+        window.onload = initializeQuiz;
+    </script>
+</body>
+</html>
